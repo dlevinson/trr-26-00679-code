@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "Cite the accompanying Wingrove and Levinson manuscript and identify the code version used."
+title: "Safety in Numbers and Numbers in Safety: reproduction code"
+type: software
+version: 1.0.0
+authors:
+  - family-names: Wingrove
+    given-names: David J.
+  - family-names: Levinson
+    given-names: David M.
+license: MIT
+repository-code: "https://github.com/dlevinson/trr-26-00679-code"
+date-released: 2026-12-25
+abstract: "Reconstruction and estimation scripts for the study of pedestrian casualty rates and walking shares in the United States and England. The study inputs are held separately."

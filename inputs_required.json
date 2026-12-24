@@ -1,0 +1,14 @@
+{
+  "required": [
+    "census",
+    "census_acquisition.json",
+    "nts0318.ods",
+    "ons_regions_1971_2019.xlsx",
+    "source_figures",
+    "PED_DEATH_COUNT_response.json",
+    "PED_SUSP_SERIOUS_INJ_COUNT_response.json",
+    "expected_coefficients.csv"
+  ],
+  "access": "private",
+  "external_paths_only": true
+}
