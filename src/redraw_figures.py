@@ -2,6 +2,7 @@
 from pathlib import Path
 from archive_paths import data_root, work_root
 import csv
+import re
 import sys, json, math, hashlib
 import pymupdf as fitz
 from reportlab.pdfgen import canvas
@@ -102,8 +103,42 @@ def lines(page):
         for l in b.get('lines',[]):
             yield l,''.join(x['text'] for x in l['spans'])
 
+
+def restore_pennsylvania_tick(doc):
+    """Restore the missing exponent in Figure A2(a) from the adjacent tick."""
+    page = doc[0]
+    labels = page.get_text().splitlines()
+    if '−3x10−5' in labels:
+        return
+    if '−3x10−' not in labels or '−2x10−5' not in labels:
+        raise ValueError('Unexpected vertical axis in sinpenn.pdf')
+
+    # The original plot stores each tick as a separate PDF text object.
+    # Keep the bottom baseline and use the next tick's alignment and exponent.
+    stream, = page.get_contents()
+    content = doc.xref_stream(stream)
+    objects = re.findall(rb'(?ms)^BT\n.*?^ET$', content)
+
+    def negative_tick(mantissa):
+        # The embedded maths font encodes both minus signs as a zero byte.
+        tick, = (item for item in objects if mantissa in item and item.count(b'(\x00) Tj') == 2)
+        return tick
+
+    lowest = negative_tick(b'(3x10)')
+    adjacent = negative_tick(b'(2x10)')
+    # The first Td after BT and the font selection positions the tick.
+    baseline = lowest.splitlines()[2].split()[1]
+    template = adjacent.splitlines()
+    left, _, operator = template[2].split()
+    template[2] = b' '.join((left, baseline, operator))
+    corrected = b'\n'.join(template).replace(b'(2x10)', b'(3x10)')
+    doc.update_stream(stream, content.replace(lowest, corrected, 1))
+
+
 def relabel(filename,kind,place,outcome,walk):
     source=fitz.open(BASE/filename);p=source[0];w,h=p.rect.width,p.rect.height
+    if filename == 'sinpenn.pdf':
+        restore_pennsylvania_tick(source)
     originals=list(lines(p))
     todo=[];key=[];header=None
     for l,t in originals:
@@ -148,14 +183,22 @@ def relabel(filename,kind,place,outcome,walk):
             q.insert_text((26,(h+fitz.get_text_length(t,fontname='tiro',fontsize=20))/2),t,fontname='tiro',fontsize=20,rotate=90)
     q.insert_textbox(fitz.Rect(header.x0,header.y0-3,w+200,header.y0+20), 'Two-year period' if kind=='base' else 'Change window' if kind=='sin' else 'Lagged pair',fontname='tiro',fontsize=14)
     base_labels=['2010/11','2012/13','2014/15','2016/17','2018/19']
+    # The clipped legend needs only marker paths. Strip the original text from
+    # its copy so PDF readers see only the revised labels, as in the R2 figures.
+    legend = fitz.open(BASE/filename)
+    stream, = legend[0].get_contents()
+    legend.update_stream(stream, re.sub(rb'(?ms)^BT\n.*?^ET$', b'', legend.xref_stream(stream)))
     for j,(r,old) in enumerate(key):
         # Reuse the exact marker glyph from the original legend; no symbol inference.
         marker=fitz.Rect(r.x0-33,r.y0-1,r.x0-8,r.y1+1)
-        q.show_pdf_page(marker,fitz.open(BASE/filename),0,clip=marker)
+        q.show_pdf_page(marker,legend,0,clip=marker)
         label=base_labels[j] if kind=='base' else base_labels[j]+' -> '+base_labels[j+1] if kind=='sin' else f'Pair {j+1} (see timeline)'
         q.insert_textbox(fitz.Rect(r.x0,r.y0-1,w+200,r.y1+7),label,fontname='tiro',fontsize=13)
+    legend.close()
+    newtxt = q.get_text()
+    if filename == 'sinpenn.pdf' and '−3x10−5' not in newtxt.splitlines():
+        raise ValueError('Figure A2(a) needs a complete lower tick label')
     dest.save(OUT/filename,garbage=4,deflate=True)
-    newtxt=q.get_text()
     assert 'Demand Per Capita' not in newtxt, filename
     receipts.append({'file':filename,'action':'vector axis/title/calendar-key replacement; observations, fitted paths and units retained','new_axes':[x[2] for x in todo if x[3]=='axis']})
     dest.close();source.close()

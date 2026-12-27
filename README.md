@@ -8,6 +8,10 @@ Do changes in pedestrian casualty rates help predict later changes in walking sh
 
 [Methods](docs/METHODS.md) · [Inputs and sources](docs/SOURCES.md) · [Field definitions](docs/CODEBOOK.md) · [Reproduction status](docs/REPRODUCTION_STATUS.md)
 
+### Figure A2(a) in the second revision
+
+The manuscript cites [v1.0.0](https://github.com/dlevinson/trr-26-00679-code/releases/tag/v1.0.0). To regenerate the figures as submitted in R2, run the figure script on `main` with the original inputs. It restores the lowest vertical tick in Figure A2(a) to −3 × 10⁻⁵ and removes hidden copies of the old labels from the scatterplot legends. The observations, fitted lines and model scripts are unchanged.
+
 ### What you can run
 
 The public release contains the scripts, software versions, source guide and field definitions. Obtain data directly from the relevant providers under their terms. The authors have no permission to redistribute the assembled inputs. The original vector graphics, agency snapshots, analysis records, validation targets and numerical output files are excluded.
